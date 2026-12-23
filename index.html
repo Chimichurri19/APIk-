@@ -37,10 +37,10 @@ const COL=['#34d399','#60a5fa','#a78bfa','#fbbf24','#fb7185','#22d3ee','#fb923c'
 const $=n=>'$'+Math.round(n).toLocaleString('es-CL'),sh=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':Math.round(n),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Math.random().toString(36).slice(2,9),el=i=>document.getElementById(i);
 function hoy(o=0){const d=new Date();d.setDate(d.getDate()-o);return d.toLocaleDateString('sv-SE')}
 let S=JSON.parse(localStorage.fin||'null')||{cuentas:[{id:'a1',n:'Tenpo',t:'d',s:0},{id:'a2',n:'Santander Débito',t:'d',s:0},{id:'a3',n:'Santander Crédito',t:'c',s:0,cupo:500000}],activos:[],gastos:[],checks:[],snaps:{},ingreso:510000,key:'',usd:0,last:'a1'};
-let SY='off',ES=0,V='hoy',D={m:'',f:'',c:''},F={a:'',c:'',i:0,mes:hoy().slice(0,7)},tt,pt;
+let SY='off',ER='',ES=0,V='hoy',D={m:'',f:'',c:''},F={a:'',c:'',i:0,mes:hoy().slice(0,7)},tt,pt;
 const cta=id=>S.cuentas.find(c=>c.id==id)||S.cuentas[0],vA=a=>a.q*(a.p||0)*S.usd,sum=l=>l.reduce((s,g)=>s+g.m,0),inn=g=>g.v=='negativo'||g.c=='compras_impulsivas';
 const neto=()=>S.cuentas.reduce((s,c)=>s+(c.t=='c'?-c.s:c.s),0),pat=()=>neto()+S.activos.reduce((s,a)=>s+vA(a),0);
-function save(){if(S.usd||!S.activos.length)S.snaps[hoy()]=pat();S.ts=Date.now();localStorage.fin=JSON.stringify(S);push()}
+function save(q){if(S.usd||!S.activos.length)S.snaps[hoy()]=pat();if(!q)S.ts=Date.now();localStorage.fin=JSON.stringify(S);if(!q)push()}
 function toast(t,u){const x=el('toast');x.innerHTML='<span>'+e(t)+'</span>'+(u?'<button class=sm onclick="del(\''+u+'\');el(\'toast\').style.display=\'none\'">Deshacer</button>':'');x.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>x.style.display='none',6000)}
 function del(id){const g=S.gastos.find(x=>x.id==id);if(!g)return;const c=cta(g.a);c.s+=c.t=='c'?-g.m:g.m;S.gastos=S.gastos.filter(x=>x!=g);save();render();return g}
 function add(c){const m=+D.m;if(!m)return toast('Escribe un monto');const a=cta(D.c||S.last),g={id:uid(),f:D.f||hoy(),m,c,a:a.id,v:null};S.gastos.push(g);a.s+=a.t=='c'?m:-m;S.last=a.id;D={m:'',f:'',c:a.id};save();render(1);toast(CATS[c]+' '+$(m)+' · '+a.n,g.id)}
@@ -101,16 +101,16 @@ function vPat(){
 <div class=card><h3>Distribución del patrimonio</h3>${donut([{l:'Efectivo y cuentas',v:ef,c:COL[0]},{l:'Acciones',v:ac,c:COL[1]},{l:'Criptomonedas',v:cr,c:COL[2]}].filter(x=>x.v>0),sh(ef+ac+cr),'activos')}<div class=m style="margin-top:8px">Deuda de tarjetas descontada del neto: ${$(deu)}</div></div>
 <div class=card><h3>Composición de inversiones</h3>${donut(S.activos.filter(a=>vA(a)>0).map((a,i)=>({l:e(a.s),v:vA(a),c:COL[i%8]})),sh(ac+cr),'invertido')}</div>
 <div class=card><h3>Evolución del patrimonio</h3>${line(pts.map(x=>x[1]))}</div>
-<div class=card><h3>Acciones y criptomonedas</h3>${S.activos.map(a=>`<div class=li><div><b>${e(a.s)}</b> <span class=m>${a.tp=='cripto'?'cripto':'acción'}</span><div class=m>${a.q} × USD ${a.p?a.p.toLocaleString('es-CL',{maximumFractionDigits:2}):'sin precio'}${a.err?' (sin actualizar)':''}</div></div><div style="text-align:right">${$(vA(a))}<div><button class=sm onclick="ed('${a.id}','q')">Cantidad</button><button class=sm onclick="ed('${a.id}','p')">Precio</button><button class=sm onclick="rmA('${a.id}')">x</button></div></div></div>`).join('')}
-<div class=row style="margin-top:8px"><select id=at style="width:34%"><option value=accion>Acción<option value=cripto>Cripto</select><input id=as placeholder="AAPL, BTC"><input id=aq type=number step=any placeholder=Cantidad></div><button class=p style="margin-top:10px" onclick=addA()>Agregar activo</button></div>
+<div class=card><h3>Acciones y criptomonedas</h3>${S.activos.map(a=>`<div class=li><div><b>${e(a.s)}</b> <span class=m>${a.tp=='cripto'?'cripto':'acción'}</span><div class=m>${a.q} × USD ${a.p?a.p.toLocaleString('es-CL',{maximumFractionDigits:2}):'sin precio'}${a.man?' · precio manual':a.err?' (sin actualizar)':''}</div></div><div style="text-align:right">${$(vA(a))}<div><button class=sm onclick="ed('${a.id}','q')">Cantidad</button><button class=sm onclick="ed('${a.id}','p')">Precio</button>${a.man?`<button class=sm onclick="auto('${a.id}')">Auto</button>`:''}<button class=sm onclick="rmA('${a.id}')">x</button></div></div></div>`).join('')}
+<div class=row style="margin-top:8px"><select id=at style="width:34%"><option value=accion>Acción<option value=cripto>Cripto</select><input id=as placeholder="AAPL, BTC"><input id=aq type=number step=any placeholder=Cantidad></div><input id=ap type=number step=any placeholder="Precio en USD (opcional; si lo pones queda manual)"><button class=p style="margin-top:10px" onclick=addA()>Agregar activo</button></div>
 <div class=card><h3>Cuentas y bancos</h3>${S.cuentas.map(c=>`<div class=li><div>${e(c.n)}<div class=m>${c.t=='c'?'Crédito · cupo '+$(c.cupo||0):'Débito / vista'}</div></div><div style="text-align:right">${$(c.s)} <span class=m>${c.t=='c'?'deuda':'saldo'}</span><div><button class=sm onclick="ES=1;go('hoy')">Ajustar</button><button class=sm onclick="rmC('${c.id}')">x</button></div></div></div>`).join('')}
 <input id=cn placeholder="Nombre del banco o cuenta"><select id=ct><option value=d>Débito / vista<option value=c>Tarjeta de crédito</select><input id=cs type=number placeholder="Saldo o deuda actual"><input id=cu type=number placeholder="Cupo (solo crédito)"><button class=p style="margin-top:10px" onclick=addC()>Agregar cuenta</button></div>
-<div class=card><h3>Sincronización con Supabase</h3><div class=m>Tabla: finanzas_sync · ID: mi-finanzas</div>
-<div class=row style="margin-top:10px"><button class=p onclick=sync()>Sincronizar ahora</button></div></div>
-<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=row style="margin-top:10px"><button onclick=exp()>Exportar copia</button><button onclick="el('imp').click()">Importar copia</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
+<div class=card><h3>Sincronización con Supabase</h3><div class=m>Tabla finanzas_sync · registro ${SB_ID}</div><button class=p style="margin-top:10px" onclick=sync()>Sincronizar ahora</button></div>
+<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px"><button onclick=exp()>Exportar copia</button><button onclick="el('imp').click()">Importar copia</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
 /* datos */
-function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p:0});save();precios()}
-function ed(id,k){const a=S.activos.find(x=>x.id==id),v=prompt(k=='q'?'Nueva cantidad':'Precio unitario en USD',a[k]);if(v!==null&&!isNaN(+v.replace(',','.'))){a[k]=+v.replace(',','.');save();render()}}
+function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value,p=+el('ap').value||0;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p,man:p?1:0});save();precios()}
+function ed(id,k){const a=S.activos.find(x=>x.id==id),v=prompt(k=='q'?'Nueva cantidad':'Precio unitario en USD',a[k]);if(v!==null&&!isNaN(+v.replace(',','.'))){a[k]=+v.replace(',','.');if(k=='p'){a.man=1;a.err=0}save();render()}}
+function auto(id){const a=S.activos.find(x=>x.id==id);a.man=0;save();precios(1)}
 function rmA(id){S.activos=S.activos.filter(a=>a.id!=id);save();render()}
 function addC(){const n=el('cn').value.trim();if(!n)return toast('Falta el nombre');S.cuentas.push({id:uid(),n,t:el('ct').value,s:+el('cs').value||0,cupo:+el('cu').value||0});save();render()}
 function rmC(id){if(S.gastos.some(g=>g.a==id))return toast('Esa cuenta tiene gastos registrados');if(S.cuentas.length<2)return toast('Debe quedar al menos una cuenta');S.cuentas=S.cuentas.filter(c=>c.id!=id);save();render()}
@@ -120,20 +120,18 @@ function imp(i){const r=new FileReader();r.onload=()=>{try{S=JSON.parse(r.result
 const jget=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()},cr=async s=>+(await jget('https://api.binance.com/api/v3/ticker/price?symbol='+s+'USDT')).price;
 async function ac(s){if(S.key){const j=await jget('https://finnhub.io/api/v1/quote?symbol='+s+'&token='+S.key);if(!j.c)throw 0;return j.c}const m=(await jget('https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+s))).chart.result[0].meta;return m.currency=='CLP'?m.regularMarketPrice/S.usd:m.regularMarketPrice}
 async function precios(m){if(m)toast('Actualizando precios...');
- try{S.usd=(await jget('https://mindicador.cl/api/dolar')).serie[0].valor}catch{try{S.usd=(await jget('https://open.er-api.com/v6/latest/USD')).rates.CLP}catch{}}
- await Promise.all(S.activos.map(async a=>{try{a.p=await(a.tp=='cripto'?cr(a.s):ac(a.s));a.err=0}catch{a.err=1}}));
- S.t=Date.now();save();if(V=='pat'||V=='res')render();if(m)toast(S.activos.some(a=>a.err)?'Algunos precios fallaron; puedes ponerlos a mano':'Precios actualizados')}
+ if(!S.um)try{S.usd=(await jget('https://mindicador.cl/api/dolar')).serie[0].valor}catch{try{S.usd=(await jget('https://open.er-api.com/v6/latest/USD')).rates.CLP}catch{}}
+ await Promise.all(S.activos.map(async a=>{if(a.man)return;try{a.p=await(a.tp=='cripto'?cr(a.s):ac(a.s));a.err=0}catch{a.err=1}}));
+ S.t=Date.now();save(1);if(V=='pat'||V=='res')render();if(m)toast(S.activos.some(a=>a.err)?'Algunos precios fallaron; puedes ponerlos a mano':'Precios actualizados')}
 /* Sincronización con Supabase */
-const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co';
-const SB_KEY='sb_publishable_I_2uZ1PUCbsXrBU62SZucQ_tZnnywTX';
-const SB_ID='mi-finanzas';
-const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'});
-async function pull(){try{SY='busy';hdr();const r=await fetch(`${SB_URL}/rest/v1/finanzas_sync?id=eq.${SB_ID}&select=data,updated_at`,{headers:sbH()});if(!r.ok)throw r.status;const rows=await r.json();if(!rows.length){await pushNow()}else{const rem=rows[0];if((rem.updated_at||0)>(S.ts||0)){S=rem.data;localStorage.fin=JSON.stringify(S);render()}else if((rem.updated_at||0)<(S.ts||0)){await pushNow()}}SY='ok'}catch(e){console.error(e);SY='err'}hdr()}
-async function pushNow(){const r=await fetch(`${SB_URL}/rest/v1/finanzas_sync?on_conflict=id`,{method:'POST',headers:{...sbH(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:SB_ID,data:S,updated_at:S.ts||Date.now()})});if(!r.ok)throw r.status}
-function push(){clearTimeout(pt);pt=setTimeout(async()=>{try{SY='busy';hdr();await pushNow();SY='ok'}catch(e){console.error(e);SY='err'}hdr()},1000)}
+const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co',SB_KEY='sb_publishable_I_2uZ1PUCbsXrBU62SZucQ_tZnnywTX',SB_ID='mi-finanzas',SBT=SB_URL+'/rest/v1/finanzas_sync',sbH=()=>({apikey:SB_KEY,'Content-Type':'application/json'});
+async function pushNow(){const r=await fetch(SBT+'?on_conflict=id',{method:'POST',headers:{...sbH(),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id:SB_ID,data:S})});if(!r.ok)throw r.status}
+async function pull(){try{SY='busy';hdr();const r=await fetch(SBT+'?id=eq.'+SB_ID+'&select=data',{headers:sbH()});if(!r.ok)throw r.status;const rows=await r.json(),rem=rows[0]&&rows[0].data;
+ if(!rem)await pushNow();else if((rem.ts||0)>(S.ts||0)){S=rem;localStorage.fin=JSON.stringify(S);render()}else if((rem.ts||0)<(S.ts||0))await pushNow();SY='ok'}catch(x){console.error(x);ER=typeof x=='number'?x:'red';SY='err'}hdr()}
+function push(){clearTimeout(pt);pt=setTimeout(async()=>{try{SY='busy';hdr();await pushNow();SY='ok'}catch(x){console.error(x);ER=typeof x=='number'?x:'red';SY='err'}hdr()},1000)}
 function sync(){pull()}
-function hdr(){el('sy').textContent={off:'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error sync'}[SY]||'Sincronizado'}
+function hdr(){el('sy').textContent={off:'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error '+ER+' · reintentar'}[SY]}
 function render(f){el('app').innerHTML={hoy:vHoy,res:vRes,hist:vHist,pat:vPat}[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));if(f&&V=='hoy')el('amt').focus()}
 document.onvisibilitychange=()=>{if(!document.hidden)pull()};
-(()=>{render(1);hdr();if(!S.t||Date.now()-S.t>6e5)precios();pull()})();
+(async()=>{render(1);hdr();await pull();if(!S.t||Date.now()-S.t>6e5)precios()})();
 </script></body></html>
