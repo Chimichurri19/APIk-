@@ -37,10 +37,10 @@ const COL=['#34d399','#60a5fa','#a78bfa','#fbbf24','#fb7185','#22d3ee','#fb923c'
 const $=n=>'$'+Math.round(n).toLocaleString('es-CL'),sh=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':Math.round(n),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Math.random().toString(36).slice(2,9),el=i=>document.getElementById(i);
 function hoy(o=0){const d=new Date();d.setDate(d.getDate()-o);return d.toLocaleDateString('sv-SE')}
 let S=JSON.parse(localStorage.fin||'null')||{cuentas:[{id:'a1',n:'Tenpo',t:'d',s:0},{id:'a2',n:'Santander Débito',t:'d',s:0},{id:'a3',n:'Santander Crédito',t:'c',s:0,cupo:500000}],activos:[],gastos:[],checks:[],snaps:{},ingreso:510000,key:'',usd:0,last:'a1'};
-let CF=JSON.parse(localStorage.fcf||'{}'),SY='off',ES=0,V='hoy',D={m:'',f:'',c:''},F={a:'',c:'',i:0,mes:hoy().slice(0,7)},tt,pt;
+let SY='off',ES=0,V='hoy',D={m:'',f:'',c:''},F={a:'',c:'',i:0,mes:hoy().slice(0,7)},tt,pt;
 const cta=id=>S.cuentas.find(c=>c.id==id)||S.cuentas[0],vA=a=>a.q*(a.p||0)*S.usd,sum=l=>l.reduce((s,g)=>s+g.m,0),inn=g=>g.v=='negativo'||g.c=='compras_impulsivas';
 const neto=()=>S.cuentas.reduce((s,c)=>s+(c.t=='c'?-c.s:c.s),0),pat=()=>neto()+S.activos.reduce((s,a)=>s+vA(a),0);
-function save(){if(S.usd||!S.activos.length)S.snaps[hoy()]=pat();S.ts=Date.now();localStorage.fin=JSON.stringify(S);if(CF.cid&&TK())push()}
+function save(){if(S.usd||!S.activos.length)S.snaps[hoy()]=pat();S.ts=Date.now();localStorage.fin=JSON.stringify(S);push()}
 function toast(t,u){const x=el('toast');x.innerHTML='<span>'+e(t)+'</span>'+(u?'<button class=sm onclick="del(\''+u+'\');el(\'toast\').style.display=\'none\'">Deshacer</button>':'');x.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>x.style.display='none',6000)}
 function del(id){const g=S.gastos.find(x=>x.id==id);if(!g)return;const c=cta(g.a);c.s+=c.t=='c'?-g.m:g.m;S.gastos=S.gastos.filter(x=>x!=g);save();render();return g}
 function add(c){const m=+D.m;if(!m)return toast('Escribe un monto');const a=cta(D.c||S.last),g={id:uid(),f:D.f||hoy(),m,c,a:a.id,v:null};S.gastos.push(g);a.s+=a.t=='c'?m:-m;S.last=a.id;D={m:'',f:'',c:a.id};save();render(1);toast(CATS[c]+' '+$(m)+' · '+a.n,g.id)}
@@ -97,7 +97,6 @@ function vHist(){
 <div class=card>${l.map(row).join('')||'<div class=m>Sin resultados</div>'}</div>`}
 function vPat(){
  const T=pat(),ef=S.cuentas.filter(c=>c.t=='d').reduce((s,c)=>s+c.s,0),ac=S.activos.filter(a=>a.tp=='accion').reduce((s,a)=>s+vA(a),0),cr=S.activos.filter(a=>a.tp=='cripto').reduce((s,a)=>s+vA(a),0),deu=S.cuentas.filter(c=>c.t=='c').reduce((s,c)=>s+c.s,0),pts=Object.entries(S.snaps).sort();
- const cl=h=>CF[h]||'',on=CF.cid&&TK();
  return `<div class="card hero"><div class=m>Patrimonio neto</div><div class=big>${$(T)}</div><div class=m>${S.usd?'USD '+Math.round(T/S.usd).toLocaleString('es-CL')+' · dólar $'+S.usd:'Sin cotización del dólar'} · ${S.t?'precios '+new Date(S.t).toLocaleString('es-CL'):'sin actualizar'}</div><button class=p style="margin-top:12px" onclick="precios(1)">Actualizar precios</button></div>
 <div class=card><h3>Distribución del patrimonio</h3>${donut([{l:'Efectivo y cuentas',v:ef,c:COL[0]},{l:'Acciones',v:ac,c:COL[1]},{l:'Criptomonedas',v:cr,c:COL[2]}].filter(x=>x.v>0),sh(ef+ac+cr),'activos')}<div class=m style="margin-top:8px">Deuda de tarjetas descontada del neto: ${$(deu)}</div></div>
 <div class=card><h3>Composición de inversiones</h3>${donut(S.activos.filter(a=>vA(a)>0).map((a,i)=>({l:e(a.s),v:vA(a),c:COL[i%8]})),sh(ac+cr),'invertido')}</div>
@@ -106,9 +105,8 @@ function vPat(){
 <div class=row style="margin-top:8px"><select id=at style="width:34%"><option value=accion>Acción<option value=cripto>Cripto</select><input id=as placeholder="AAPL, BTC"><input id=aq type=number step=any placeholder=Cantidad></div><button class=p style="margin-top:10px" onclick=addA()>Agregar activo</button></div>
 <div class=card><h3>Cuentas y bancos</h3>${S.cuentas.map(c=>`<div class=li><div>${e(c.n)}<div class=m>${c.t=='c'?'Crédito · cupo '+$(c.cupo||0):'Débito / vista'}</div></div><div style="text-align:right">${$(c.s)} <span class=m>${c.t=='c'?'deuda':'saldo'}</span><div><button class=sm onclick="ES=1;go('hoy')">Ajustar</button><button class=sm onclick="rmC('${c.id}')">x</button></div></div></div>`).join('')}
 <input id=cn placeholder="Nombre del banco o cuenta"><select id=ct><option value=d>Débito / vista<option value=c>Tarjeta de crédito</select><input id=cs type=number placeholder="Saldo o deuda actual"><input id=cu type=number placeholder="Cupo (solo crédito)"><button class=p style="margin-top:10px" onclick=addC()>Agregar cuenta</button></div>
-<div class=card><h3>Sincronización con SharePoint</h3><div class=m>Archivo: Finanzas/finanzas.json. Estado: ${on?'conectado':'sin conectar'}</div>
-<div class=m style="margin-top:8px">Application (client) ID</div><input value="${e(cl('cid'))}" onchange="cfg('cid',this.value)"><div class=m style="margin-top:8px">Tenant (id, organizations o common)</div><input value="${e(cl('tn'))}" placeholder=organizations onchange="cfg('tn',this.value)"><div class=m style="margin-top:8px">Sitio SharePoint (vacío = tu OneDrive)</div><input value="${e(cl('site'))}" placeholder="https://empresa.sharepoint.com/sites/Finanzas" onchange="cfg('site',this.value)">
-<div class=row style="margin-top:10px"><button class=p onclick="login()">${on?'Reconectar':'Conectar con Microsoft'}</button>${on?'<button onclick=sync()>Sincronizar</button><button onclick=desc()>Salir</button>':''}</div></div>
+<div class=card><h3>Sincronización con Supabase</h3><div class=m>Tabla: finanzas_sync · ID: mi-finanzas</div>
+<div class=row style="margin-top:10px"><button class=p onclick=sync()>Sincronizar ahora</button></div></div>
 <div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=row style="margin-top:10px"><button onclick=exp()>Exportar copia</button><button onclick="el('imp').click()">Importar copia</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
 /* datos */
 function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p:0});save();precios()}
@@ -125,23 +123,17 @@ async function precios(m){if(m)toast('Actualizando precios...');
  try{S.usd=(await jget('https://mindicador.cl/api/dolar')).serie[0].valor}catch{try{S.usd=(await jget('https://open.er-api.com/v6/latest/USD')).rates.CLP}catch{}}
  await Promise.all(S.activos.map(async a=>{try{a.p=await(a.tp=='cripto'?cr(a.s):ac(a.s));a.err=0}catch{a.err=1}}));
  S.t=Date.now();save();if(V=='pat'||V=='res')render();if(m)toast(S.activos.some(a=>a.err)?'Algunos precios fallaron; puedes ponerlos a mano':'Precios actualizados')}
-/* SharePoint / OneDrive vía Microsoft Graph */
-const RU=location.origin+location.pathname,TK=()=>JSON.parse(localStorage.ftk||'null'),SC=()=>CF.site?'Files.ReadWrite.All Sites.Read.All offline_access':'Files.ReadWrite offline_access',AU=()=>'https://login.microsoftonline.com/'+(CF.tn||'organizations')+'/oauth2/v2.0/',FP='/root:/Finanzas/finanzas.json:/content';
-const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
-function cfg(k,v){CF[k]=v.trim();if(k=='site')delete CF.sid;localStorage.fcf=JSON.stringify(CF)}
-async function login(q){if(!CF.cid)return toast('Falta el Application (client) ID');const v=b64(crypto.getRandomValues(new Uint8Array(32))),h=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));sessionStorage.fv=v;
- location.href=AU()+'authorize?client_id='+CF.cid+'&response_type=code&redirect_uri='+encodeURIComponent(RU)+'&scope='+encodeURIComponent(SC())+'&code_challenge='+h+'&code_challenge_method=S256'+(q?'&prompt=none':'')}
-async function tok(b){const j=await(await fetch(AU()+'token',{method:'POST',body:new URLSearchParams({client_id:CF.cid,scope:SC(),redirect_uri:RU,...b})})).json();if(!j.access_token)throw j;j.exp=Date.now()+j.expires_in*1e3-6e4;localStorage.ftk=JSON.stringify(j);return j}
-async function back(){const p=new URLSearchParams(location.search);if(!p.has('code')&&!p.has('error'))return;history.replaceState(0,'',RU);if(p.has('code'))try{await tok({grant_type:'authorization_code',code:p.get('code'),code_verifier:sessionStorage.fv})}catch{}}
-async function at(){const t=TK();if(!t)throw 0;if(Date.now()<t.exp)return t.access_token;try{return(await tok({grant_type:'refresh_token',refresh_token:t.refresh_token})).access_token}catch{localStorage.removeItem('ftk');throw 0}}
-async function gf(p,o={}){const r=await fetch('https://graph.microsoft.com/v1.0'+p,{...o,headers:{Authorization:'Bearer '+await at(),...(o.headers||{})}});if(!r.ok&&r.status!=404)throw r.status;return r}
-async function gd(){if(!CF.site)return '/me/drive';if(!CF.sid){const u=new URL(CF.site);CF.sid=(await(await gf('/sites/'+u.hostname+':'+u.pathname.replace(/\/$/,''))).json()).id;localStorage.fcf=JSON.stringify(CF)}return '/sites/'+CF.sid+'/drive'}
-async function pull(){try{SY='busy';hdr();const d=await gd(),r=await gf(d+FP);if(r.status==404)push();else{const j=await r.json();if((j.ts||0)>(S.ts||0)){S=j;localStorage.fin=JSON.stringify(S);render()}else if((j.ts||0)<(S.ts||0))push()}SY='ok'}catch{SY='err'}hdr()}
-function push(){clearTimeout(pt);pt=setTimeout(async()=>{try{SY='busy';hdr();await gf(await gd()+FP,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)});SY='ok'}catch{SY='err'}hdr()},1500)}
-function sync(){if(!CF.cid)return go('pat');if(!TK())return login();pull()}
-function desc(){localStorage.removeItem('ftk');SY='off';hdr();render()}
-function hdr(){el('sy').textContent={off:CF.cid&&!TK()?'Reconectar':'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error de sincronización'}[CF.cid&&TK()||SY=='off'?SY:'off']}
+/* Sincronización con Supabase */
+const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co';
+const SB_KEY='sb_publishable_I_2uZ1PUCbsXrBU62SZucQ_tZnnywTX';
+const SB_ID='mi-finanzas';
+const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'});
+async function pull(){try{SY='busy';hdr();const r=await fetch(`${SB_URL}/rest/v1/finanzas_sync?id=eq.${SB_ID}&select=data,updated_at`,{headers:sbH()});if(!r.ok)throw r.status;const rows=await r.json();if(!rows.length){await pushNow()}else{const rem=rows[0];if((rem.updated_at||0)>(S.ts||0)){S=rem.data;localStorage.fin=JSON.stringify(S);render()}else if((rem.updated_at||0)<(S.ts||0)){await pushNow()}}SY='ok'}catch(e){console.error(e);SY='err'}hdr()}
+async function pushNow(){const r=await fetch(`${SB_URL}/rest/v1/finanzas_sync?on_conflict=id`,{method:'POST',headers:{...sbH(),Prefer:'resolution=merge-duplicates'},body:JSON.stringify({id:SB_ID,data:S,updated_at:S.ts||Date.now()})});if(!r.ok)throw r.status}
+function push(){clearTimeout(pt);pt=setTimeout(async()=>{try{SY='busy';hdr();await pushNow();SY='ok'}catch(e){console.error(e);SY='err'}hdr()},1000)}
+function sync(){pull()}
+function hdr(){el('sy').textContent={off:'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error sync'}[SY]||'Sincronizado'}
 function render(f){el('app').innerHTML={hoy:vHoy,res:vRes,hist:vHist,pat:vPat}[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));if(f&&V=='hoy')el('amt').focus()}
-document.onvisibilitychange=()=>{if(!document.hidden&&CF.cid&&TK())pull()};
-(async()=>{await back();render(1);hdr();if(!S.t||Date.now()-S.t>6e5)precios();if(CF.cid){if(TK())pull();else if(!sessionStorage.fa){sessionStorage.fa=1;login(1)}}})();
+document.onvisibilitychange=()=>{if(!document.hidden)pull()};
+(()=>{render(1);hdr();if(!S.t||Date.now()-S.t>6e5)precios();pull()})();
 </script></body></html>
