@@ -134,8 +134,8 @@ async function precios(m){if(m)toast('Actualizando precios...');
  S.t=Date.now();save(1);if(V=='pat'||V=='res')render();if(m)toast(S.activos.some(a=>a.err)?'Algunos precios fallaron; puedes ponerlos a mano':'Precios actualizados')}
 /* Sincronización con Supabase (tablas relacionales) */
 const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co';
-const SB_KEY='sb_publishable_I_2uZ1PUCbsXrBU62SZucQ_tZnnywTX';
-const sbH=()=>({apikey:SB_KEY,'Content-Type':'application/json'});
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzenZ5bm12bWdsanppYnhkYWFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzI4MjQsImV4cCI6MjExMzU0ODgyNH0.tGl9fjykH7zd4Wzw8KTO4T1xTfJ__urwVAp_lbGyRKo';
+const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'});
 async function sbReq(path,opts={}){
   const r=await fetch(`${SB_URL}/rest/v1/${path}`,{...opts,headers:{...sbH(),...(opts.headers||{})}});
   if(!r.ok)throw new Error(`${r.status} ${await r.text()}`);
