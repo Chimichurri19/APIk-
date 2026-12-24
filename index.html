@@ -135,7 +135,7 @@ async function precios(m){if(m)toast('Actualizando precios...');
 /* Sincronización con Supabase (tablas relacionales) */
 const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co';
 const SB_KEY='sb_publishable_I_2uZ1PUCbsXrBU62SZucQ_tZnnywTX';
-const sbH=()=>({apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'});
+const sbH=()=>({apikey:SB_KEY,'Content-Type':'application/json'});
 async function sbReq(path,opts={}){
   const r=await fetch(`${SB_URL}/rest/v1/${path}`,{...opts,headers:{...sbH(),...(opts.headers||{})}});
   if(!r.ok)throw new Error(`${r.status} ${await r.text()}`);
