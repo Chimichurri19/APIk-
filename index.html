@@ -32,6 +32,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(18,21,28
 nav button{flex:1;border:0;border-radius:0;padding:16px 4px;background:none;color:var(--m);font-size:13px}nav .on{color:var(--t);box-shadow:inset 0 2px var(--g)}
 #toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#232836;padding:10px 14px;border-radius:14px;display:none;gap:12px;align-items:center;max-width:94vw;z-index:9;box-shadow:0 8px 30px #0008}
 .ac{padding:10px 15px;font-size:13px;border-radius:99px}
+.qbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 </style></head><body><header><b>Finanzas</b><span id=sy onclick=sync()></span></header><div id=app></div><div id=toast></div>
 <nav><button data-v=hoy onclick="go('hoy')">Hoy</button><button data-v=res onclick="go('res')">Resumen</button><button data-v=hist onclick="go('hist')">Historial</button><button data-v=pat onclick="go('pat')">Patrimonio</button></nav>
 <script>
@@ -81,6 +82,16 @@ function add(c){
   D={m:'',f:'',c:a.id,dest:D.dest||'',k,d:''};
   save();render(1);toast((k=='i'?'Ingreso ':'')+lbl(g)+' '+$(m)+' · '+a.n,g.id);
 }
+function atajos(){
+  const mp=new Map();
+  GA().forEach(g=>{
+    const key=[g.c,g.m,normId(g.a)].join('|');
+    const cur=mp.get(key)||{c:g.c,m:g.m,a:normId(g.a),n:0};
+    cur.n++;mp.set(key,cur);
+  });
+  return [...mp.values()].sort((a,b)=>b.n-a.n).slice(0,3);
+}
+function usarAtajo(c,m,a){D={...D,k:'g',c:normId(a),m:String(m)};add(c)}
 function edit(id){const g=del(id);if(!g)return;D={m:String(g.m),f:g.f==hoy()?'':g.f,c:g.a,dest:g.dest||'',k:g.k||'g',d:g.d||''};V='hoy';render(1);toast('Elige la categoría o confirma para guardar')}
 function val(id,v){const g=S.gastos.find(x=>x.id==id);if(!g)return;g.v=v;g.ts=Date.now();save();render()}
 function nog(){S.checks.push(hoy());save();render()}
@@ -108,15 +119,16 @@ const deltaTxt=(act,prev)=>{if(!prev)return['Sin mes previo',''];const d=act-pre
 /* vistas */
 function vHoy(){
  const g=GA().filter(x=>x.f.startsWith(hoy().slice(0,7))),t=sum(g),pf=pendientesFijos(),pfSum=sum(pf),comp=t+pfSum;
- const p=t/S.ingreso*100,pc=comp/S.ingreso*100,d=new Date(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),dia=d.getDate(),mp=dia/dim*100,ok=pc<=mp;
+ const p=t/S.ingreso*100,d=new Date(),dim=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),dia=d.getDate(),mp=dia/dim*100,ok=(comp/S.ingreso*100)<=mp;
  const restDias=Math.max(1,dim-dia+1),disp=S.ingreso-comp,dispDia=disp/restDias;
  const cnt={};GA().forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);const cs=Object.keys(CATS).sort((a,b)=>(cnt[b]||0)-(cnt[a]||0));
  const k=D.k||'g',ing=k=='i',trf=k=='t',a=cta(D.c||S.last),dst=cta(D.dest||S.cuentas.find(x=>x.id!=a.id)?.id||a.id),h=hoy(),hs=S.gastos.filter(x=>x.f==h).reverse(),reg=new Set([...S.gastos.map(x=>x.f),...S.checks]);let r=0;for(let i=0;i<30;i++)if(reg.has(hoy(i)))r++;
- const iv=sum(g.filter(inn));
+ const iv=sum(g.filter(inn)),at=atajos();
  return `<div class="card hero"><div class=m>Gastado este mes</div><div class=big>${$(t)}</div><div class=tr><div style="width:${Math.min(p,100)}%;background:${ok?'var(--g)':'var(--r)'}"></div><i style="left:${Math.min(mp,99)}%"></i></div><div class="m ${ok?'ok':'bad'}" style="margin-top:6px">${p.toFixed(0)}% gastado · ${mp.toFixed(0)}% del mes${pfSum?' · incluye '+$(pfSum)+' en fijos pend.':''}</div>
 <div class=k3><div><span class=m>Disp. real</span><b class="${disp<0?'bad':'ok'}">${$(disp)}</b></div><div><span class=m>Por día (${restDias}d)</span><b class="${dispDia<0?'bad':''}">${$(Math.max(0,dispDia))}</b></div><div><span class=m>Fijos pend.</span><b>${$(pfSum)}</b></div></div></div>
 ${pf.length?`<div class=card><div class=row><h3 style="margin:0">Gastos fijos por confirmar</h3><b>${$(pfSum)}</b></div>${pf.map(f=>`<div class=li><div><b>${e(f.n)}</b> · ${$(f.m)}<div class=m>${e(cta(f.a).n)} · día ${f.d} · ${CATS[f.c]||'Otros'}</div></div><div><button class="sm on" onclick="confirmarFijo('${f.id}')">Confirmar</button><button class=sm onclick="saltarFijo('${f.id}')">Saltar</button></div></div>`).join('')}</div>`:''}
 <div class=card><div class=seg style="margin-bottom:10px"><button class="${k=='g'?'on':''}" onclick="D.k='g';render(1)">Gasto</button><button class="${k=='i'?'on':''}" onclick="D.k='i';render(1)">Ingreso</button><button class="${k=='t'?'on':''}" onclick="D.k='t';render(1)">Transferir</button></div>
+${!ing&&!trf&&at.length?`<div class=qbar>${at.map(x=>`<button class=sm onclick="usarAtajo('${x.c}',${x.m},${x.a})">${CATS[x.c]} ${$(x.m)}</button>`).join('')}</div>`:''}
 <div class=row style="justify-content:flex-start;gap:4px"><b style="font-size:44px;color:var(--m)">$</b><input id=amt inputmode=numeric placeholder=0 value="${D.m}" oninput="D.m=this.value.replace(/\\D/g,'');this.value=D.m"></div>
 <input placeholder="Detalle (opcional)" maxlength=80 value="${e(D.d||'')}" oninput="D.d=this.value">
 ${trf?`<div class=m style="margin-top:12px">Desde</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${S.cuentas.map(c=>`<button class="ac${c.id==a.id?' on':''}" onclick="D.c=${c.id};render(1)">${e(c.n)}</button>`).join('')}</div>
@@ -161,9 +173,9 @@ function vHist(){
    }
    return true;
  }).sort((x,y)=>y.f.localeCompare(x.f));
- const lGas=sum(l.filter(x=>x.k=='g'));
+ const lGas=sum(l.filter(x=>x.k=='g')),hasF=F.a||F.c||F.i||q;
  const ch=(id,t)=>`<button class="sm${F.a==id?' on':''}" onclick="F.a=${id||'0'};render()">${t}</button>`;
- return `<div class=card><div class=row><input type=month value=${F.mes} onchange="F.mes=this.value||F.mes;render()" style="width:55%;margin:0"><button class="sm${F.i?' on':''}" onclick="F.i=!F.i;render()">Solo innecesarios</button></div>
+ return `<div class=card><div class=row><input type=month value=${F.mes} onchange="F.mes=this.value||F.mes;render()" style="width:55%;margin:0"><button class="sm${F.i?' on':''}" onclick="F.i=!F.i;render()">Solo innecesarios</button>${hasF?`<button class=sm onclick="F.a='';F.c='';F.i=0;F.q='';render()">Limpiar</button>`:''}</div>
 <input id=hq placeholder="Buscar por detalle, categoría o cuenta..." value="${e(F.q||'')}" oninput="F.q=this.value;render();const x=el('hq');x.focus();x.setSelectionRange(x.value.length,x.value.length)" style="margin-top:8px">
 <div style="margin-top:10px">${ch(0,'Todas '+$(sum(b)))}${S.cuentas.map(c=>ch(c.id,e(c.n)+' '+$(sum(b.filter(g=>g.a==c.id))))).join('')}</div></div>
 <div class=card><h3>Categorías · toca para filtrar</h3>${cs.map(([k,v])=>`<div onclick="F.c=F.c=='${k}'?'':'${k}';render()" style="${F.c&&F.c!=k?'opacity:.35':''}">${hb([{l:CATS[k],v,c:CC[k]}])}</div>`).join('')||'<div class=m>Sin gastos</div>'}</div>
@@ -181,7 +193,7 @@ function vPat(){
 <div class=card><h3>Cuentas y bancos</h3>${S.cuentas.map(c=>`<div class=li><div>${e(c.n)}<div class=m>${c.t=='c'?'Crédito · cupo '+$(c.cupo||0):'Débito / vista'}</div></div><div style="text-align:right">${$(c.s)} <span class=m>${c.t=='c'?'deuda':'saldo'}</span><div><button class=sm onclick="ES=1;go('hoy')">Ajustar</button><button class=sm onclick="rmC(${c.id})">x</button></div></div></div>`).join('')}
 <input id=cn placeholder="Nombre del banco o cuenta"><select id=ct><option value=d>Débito / vista<option value=c>Tarjeta de crédito</select><input id=cs type=number placeholder="Saldo o deuda actual"><input id=cu type=number placeholder="Cupo (solo crédito)"><button class=p style="margin-top:10px" onclick=addC()>Agregar cuenta</button></div>
 <div class=card><h3>Sincronización con Supabase</h3><div class=m>Tablas: cuentas, gastos, activos, gastos_fijos, ajustes</div><button class=p style="margin-top:10px" onclick=sync()>Sincronizar ahora</button></div>
-<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px"><button onclick=exp()>Exportar copia</button><button onclick="el('imp').click()">Importar copia</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
+<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px;flex-wrap:wrap"><button onclick=exp()>JSON</button><button onclick=expCsv()>CSV</button><button onclick="el('imp').click()">Importar</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
 /* datos */
 function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value,p=+el('ap').value||0;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p,man:p?1:0,ts:Date.now()});save();precios()}
 function ed(id,k){const a=S.activos.find(x=>x.id==id),v=prompt(k=='q'?'Nueva cantidad':'Precio unitario en USD',a[k]);if(v!==null&&!isNaN(+v.replace(',','.'))){a[k]=+v.replace(',','.');if(k=='p'){a.man=1;a.err=0}a.ts=Date.now();save();render()}}
@@ -189,7 +201,9 @@ function auto(id){const a=S.activos.find(x=>x.id==id);a.man=0;save();precios(1)}
 function rmA(id){S.activos=S.activos.filter(a=>a.id!=id);if(!S.pendDel.some(p=>p.t=='activos'&&p.id==id))S.pendDel.push({t:'activos',id:String(id)});save();render();delRemote('activos',id)}
 function addC(){const n=el('cn').value.trim();if(!n)return toast('Falta el nombre');const nextId=S.cuentas.reduce((m,c)=>Math.max(m,normId(c.id)),0)+1;S.cuentas.push({id:nextId,n,t:el('ct').value,s:+el('cs').value||0,cupo:+el('cu').value||0,ts:Date.now()});save();render()}
 function rmC(id){if(S.gastos.some(g=>g.a==id||g.dest==id))return toast('Esa cuenta tiene movimientos registrados');if(S.cuentas.length<2)return toast('Debe quedar al menos una cuenta');S.cuentas=S.cuentas.filter(c=>c.id!=id);if(!S.pendDel.some(p=>p.t=='cuentas'&&p.id==id))S.pendDel.push({t:'cuentas',id:String(id)});save();render();delRemote('cuentas',id)}
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='finanzas-'+hoy()+'.json';a.click()}
+function dlFile(name,txt,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click()}
+function exp(){dlFile('finanzas-'+hoy()+'.json',JSON.stringify(S),'application/json')}
+function expCsv(){const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const hdr=['fecha','tipo','categoria','monto','cuenta','destino','valoracion','detalle'];const rows=S.gastos.map(g=>[g.f,g.k||'g',g.c,g.m,cta(g.a).n,g.dest?cta(g.dest).n:'',g.v||'',g.d||''].map(esc).join(';'));dlFile('finanzas-'+hoy()+'.csv','\uFEFF'+[hdr.join(';'),...rows].join('\n'),'text/csv;charset=utf-8')}
 function imp(i){const r=new FileReader();r.onload=()=>{try{S=JSON.parse(r.result);if(!Array.isArray(S.fijos))S.fijos=[];if(!Array.isArray(S.pendDel))S.pendDel=[];save();render();toast('Datos importados')}catch{toast('Archivo inválido')}};r.readAsText(i.files[0])}
 /* precios */
 const jget=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()},cr=async s=>+(await jget('https://api.binance.com/api/v3/ticker/price?symbol='+s+'USDT')).price;
@@ -334,7 +348,7 @@ function push(){
   },1000);
 }
 function sync(){pull()}
-function hdr(){el('sy').textContent={off:'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error '+ER+' · reintentar'}[SY]}
+function hdr(){el('sy').textContent={off:'● Sin conectar',ok:'● Sincronizado',busy:'◐ Sincronizando...',err:'▲ Error '+ER+' · reintentar'}[SY]}
 function render(f){el('app').innerHTML={hoy:vHoy,res:vRes,hist:vHist,pat:vPat}[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));if(f&&V=='hoy')el('amt').focus()}
 document.onvisibilitychange=()=>{if(!document.hidden)pull()};
 (async()=>{render(1);hdr();await pull();if(!S.t||Date.now()-S.t>6e5)precios()})();
