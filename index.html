@@ -1,7 +1,7 @@
 <!doctype html><html lang=es><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#0a0c10"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes>
 <link rel=manifest href='data:application/json,{"name":"Norte","short_name":"Norte","description":"Finanzas personales","display":"standalone","start_url":".","background_color":"%230a0c10","theme_color":"%230f766e","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M17 46V18h6.4l15.2 19.6V18H47v28h-6.3L25.4 26.2V46H17z%27 fill=%27%23ecfdf5%27/%3E%3Cpath d=%27M39 21l9-9m0 0h-7m7 0v7%27 stroke=%27%236ee7b7%27 stroke-width=%273.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3C/svg%3E","sizes":"64x64","type":"image/svg+xml"}]}'>
 <link rel=icon type="image/svg+xml" href='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M17 46V18h6.4l15.2 19.6V18H47v28h-6.3L25.4 26.2V46H17z%27 fill=%27%23ecfdf5%27/%3E%3Cpath d=%27M39 21l9-9m0 0h-7m7 0v7%27 stroke=%27%236ee7b7%27 stroke-width=%273.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3C/svg%3E'>
-<link rel=apple-touch-icon href='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230f766e%27/%3E%3Cpath d=%27M17 46V18h6.4l15.2 19.6V18H47v28h-6.3L25.4 26.2V46H17z%27 fill=%27%23ecfdf5%27/%3E%3Cpath d=%27M39 21l9-9m0 0h-7m7 0v7%27 stroke=%27%236ee7b7%27 stroke-width=%273.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3C/svg%3E'>
+<link rel=apple-touch-icon href='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%27%230f766e%27/%3E%3Cpath d=%27M17 46V18h6.4l15.2 19.6V18H47v28h-6.3L25.4 26.2V46H17z%27 fill=%27%23ecfdf5%27/%3E%3Cpath d=%27M39 21l9-9m0 0h-7m7 0v7%27 stroke=%27%236ee7b7%27 stroke-width=%273.5%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27 fill=%27none%27/%3E%3C/svg%3E'>
 <link rel=preconnect href="https://fonts.googleapis.com"><link rel=preconnect href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel=stylesheet>
 <title>Norte · Finanzas personales</title><style>
 :root{--bg:#0a0c10;--c:#12161f;--c2:#1b2130;--b:#232a3a;--t:#eef1f7;--m:#8f98ae;--g:#34d399;--teal:#14b8a6;--r:#fb7185;--warn:#fbbf24}
@@ -57,8 +57,11 @@ nav .on{color:var(--t);box-shadow:inset 0 2px var(--teal)}
 #toast{position:fixed;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#202736;border:1px solid var(--b);padding:10px 14px;border-radius:14px;display:none;gap:12px;align-items:center;max-width:94vw;z-index:20;box-shadow:0 12px 32px rgba(0,0,0,.45)}
 .ac{padding:10px 15px;font-size:13px;border-radius:99px}
 .qbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.auth-wrap{max-width:400px;margin:32px auto;padding:0 14px}
-.auth-msg{margin-top:10px;font-size:13px;color:var(--warn)}
+.auth-wrap,.ob-wrap{max-width:480px;margin:24px auto;padding:0 14px}
+.auth-msg,.ob-msg{margin-top:10px;font-size:13px;color:var(--warn)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.steps i{display:block;height:4px;border-radius:99px;background:var(--b)}
+.steps i.done{background:linear-gradient(90deg,#14b8a6,#34d399)}
 .hidden{display:none!important}
 
 @media (min-width:960px){
@@ -92,13 +95,14 @@ nav .on{color:var(--t);box-shadow:inset 0 2px var(--teal)}
       <button id=tabSignup type=button onclick="setAuthMode('signup')">Crear cuenta</button>
     </div>
     <div class=m>Correo</div>
-    <input id=authEmail type=email autocomplete=email placeholder="usuario@correo.cl">
+    <input id=authEmail type=email autocomplete=email placeholder="usuario@correo.cl" onkeydown="if(event.key==='Enter')submitAuth()">
     <div class=m style="margin-top:10px">Contraseña</div>
-    <input id=authPass type=password autocomplete=current-password placeholder="••••••••">
+    <input id=authPass type=password autocomplete=current-password placeholder="••••••••" onkeydown="if(event.key==='Enter')submitAuth()">
     <button id=authSubmit class=p style="margin-top:14px" type=button onclick=submitAuth()>Entrar</button>
     <div id=authMsg class=auth-msg></div>
   </div>
 </div>
+<div id=obView class="ob-wrap hidden"></div>
 <div id=mainShell class="shell hidden">
   <div class=vhead><h1 id=vt>Hoy</h1><span id=vf></span></div>
   <div id=app></div>
@@ -127,26 +131,43 @@ const SB_URL='https://rszvynmvmgljzibxdaam.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzenZ5bm12bWdsanppYnhkYWFtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5NzI4MjQsImV4cCI6MjExMzU0ODgyNH0.tGl9fjykH7zd4Wzw8KTO4T1xTfJ__urwVAp_lbGyRKo';
 const CATS={comida:'Comida',transporte:'Transporte',salud:'Salud',ocio:'Ocio',suscripciones:'Suscripc.',compras_impulsivas:'Impulsiva',educacion:'Educación',otros:'Otros'},VAL={positivo:'Valió la pena',neutral:'Neutral',negativo:'No valió'};
 const COL=['#34d399','#60a5fa','#a78bfa','#fbbf24','#fb7185','#22d3ee','#fb923c','#94a3b8'],CC={};Object.keys(CATS).forEach((k,i)=>CC[k]=COL[i]);
-const $=n=>'$'+Math.round(n).toLocaleString('es-CL'),sh=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':Math.round(n),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>Math.random().toString(36).slice(2,9),el=i=>document.getElementById(i);
+const $=n=>'$'+Math.round(n).toLocaleString('es-CL'),sh=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?Math.round(n/1e3)+'k':Math.round(n),e=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),uid=()=>crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2,11),el=i=>document.getElementById(i);
 function hoy(o=0){const d=new Date();d.setDate(d.getDate()-o);return d.toLocaleDateString('sv-SE')}
 function fechaLinda(){return new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long'})}
 function mesAnt(ym){const [y,m]=ym.split('-').map(Number);const d=new Date(y,m-2,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 const normId=id=>{const n=+id;return Number.isFinite(n)&&n>0?n:1};
-const emptyState=()=>({cuentas:[{id:1,n:'Tenpo',t:'d',s:0,cupo:0,ts:0},{id:2,n:'Santander Débito',t:'d',s:0,cupo:0,ts:0},{id:3,n:'Santander Crédito',t:'c',s:0,cupo:500000,ts:0}],activos:[],gastos:[],fijos:[],checks:[],snaps:{},ingreso:510000,key:'',usd:1000,last:1,pendDel:[],lastPull:0,ts:0});
+const defaultCuentas=()=>([{id:1,n:'Tenpo',t:'d',s:0,cupo:0,ts:0},{id:2,n:'Santander Débito',t:'d',s:0,cupo:0,ts:0},{id:3,n:'Santander Crédito',t:'c',s:0,cupo:500000,ts:0}]);
+const emptyState=()=>({cuentas:[],activos:[],gastos:[],fijos:[],checks:[],snaps:{},ingreso:510000,key:'',usd:1000,last:1,pendDel:[],lastPull:0,ts:0,onboardingDone:false});
 
 let AUTH_MODE='login';
 let SESSION=JSON.parse(localStorage.norte_session||'null');
 const storeKey=()=>SESSION&&SESSION.user?'norte_fin_'+SESSION.user.id:'norte_fin_anon';
 let S=emptyState();
+let OB={step:1,ingreso:510000,cuentas:[],fijos:[],activos:[],msg:''};
 let SY='off',ER='',ES=0,EF=null,V='hoy',D={m:'',f:'',c:'',dest:'',k:'g',d:''},F={a:'',c:'',i:0,mes:hoy().slice(0,7),q:''},tt,pt;
 
+function authErrMsg(msg){
+  const m=String(msg||'').toLowerCase();
+  if(m.includes('invalid login'))return 'Correo o contraseña incorrectos.';
+  if(m.includes('email not confirmed'))return 'Debes confirmar tu correo antes de entrar.';
+  if(m.includes('already registered'))return 'Ese correo ya está registrado.';
+  if(m.includes('password should be at least'))return 'La contraseña debe tener al menos 6 caracteres.';
+  return msg||'No se pudo completar la acción.';
+}
+
 function loadUserState(){
-  S=Object.assign(emptyState(),JSON.parse(localStorage.getItem(storeKey())||'null')||{});
+  const raw=localStorage.getItem(storeKey());
+  const parsed=raw?JSON.parse(raw):null;
+  S=Object.assign(emptyState(),parsed||{});
   if(!Array.isArray(S.fijos))S.fijos=[];
   if(!Array.isArray(S.pendDel))S.pendDel=[];
   S.cuentas=(S.cuentas||[]).map((c,i)=>({...c,id:normId(c.id||i+1)}));
-  if(!S.cuentas.length)S.cuentas=emptyState().cuentas;
-  S.last=normId(S.last);
+  if(parsed&&parsed.onboardingDone===undefined&&S.cuentas.length)S.onboardingDone=true;
+  S.last=S.cuentas.length?normId(S.last):1;
+}
+
+function hasRemoteData(cs,gs,as,fs){
+  return (cs&&cs.length>0)||(gs&&gs.length>0)||(as&&as.length>0)||(fs&&fs.length>0);
 }
 
 function setAuthMode(m){
@@ -166,11 +187,11 @@ async function submitAuth(){
     const r=await fetch(SB_URL+path,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Error de autenticación');
-    if(!j.access_token){el('authMsg').textContent='Cuenta creada. Revisa tu correo para confirmar o desactiva Confirm email en Supabase.';return}
+    if(!j.access_token){el('authMsg').textContent='Cuenta creada. Revisa tu correo para confirmar y luego inicia sesión.';return}
     SESSION={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||0,user:j.user};
     localStorage.norte_session=JSON.stringify(SESSION);
     await enterApp();
-  }catch(x){el('authMsg').textContent=x.message||'No se pudo iniciar sesión';}
+  }catch(x){el('authMsg').textContent=authErrMsg(x.message);}
   finally{el('authSubmit').disabled=false;}
 }
 
@@ -197,7 +218,125 @@ function signOut(){
   location.reload();
 }
 
-const cta=id=>S.cuentas.find(c=>c.id==normId(id))||S.cuentas[0],vA=a=>a.q*(a.p||0)*(S.usd||1000),sum=l=>l.reduce((s,g)=>s+g.m,0),inn=g=>g.v=='negativo'||g.c=='compras_impulsivas';
+/* Onboarding */
+function openOnboarding(reset){
+  OB={
+    step:1,
+    ingreso:reset?(Number(S.ingreso)||510000):510000,
+    cuentas:reset?S.cuentas.map((c,i)=>({...c,id:normId(c.id||i+1)})):[],
+    fijos:reset?S.fijos.map(f=>({...f})):[],
+    activos:reset?S.activos.map(a=>({...a})):[],
+    msg:''
+  };
+  el('authView').classList.add('hidden');
+  el('mainShell').classList.add('hidden');
+  el('mainNav').classList.add('hidden');
+  el('obView').classList.remove('hidden');
+  renderOnboarding();
+}
+
+function obAddCuenta(){
+  const n=(el('obCn').value||'').trim(),t=el('obCt').value,s=+el('obCs').value||0,cu=t=='c'?(+el('obCu').value||0):0;
+  if(!n){OB.msg='Escribe el nombre de la cuenta o tarjeta.';renderOnboarding();return}
+  const nextId=OB.cuentas.reduce((m,c)=>Math.max(m,normId(c.id)),0)+1;
+  OB.cuentas.push({id:nextId,n,t,s,cupo:cu,ts:Date.now()});
+  OB.msg='';
+  renderOnboarding();
+}
+function obRmCuenta(id){OB.cuentas=OB.cuentas.filter(c=>c.id!=id);renderOnboarding()}
+function obAddFijo(){
+  const n=(el('obFn').value||'').trim(),m=+el('obFm').value,d=Math.min(28,Math.max(1,+el('obFd').value||1)),c=el('obFc').value,a=normId(el('obFa').value||(OB.cuentas[0]?.id||1));
+  if(!n||!m){OB.msg='Ingresa nombre y monto del gasto fijo.';renderOnboarding();return}
+  OB.fijos.push({id:uid(),n,m,c,a,d,done:'',skip:'',ts:Date.now()});
+  OB.msg='';
+  renderOnboarding();
+}
+function obRmFijo(id){OB.fijos=OB.fijos.filter(f=>f.id!=id);renderOnboarding()}
+function obAddActivo(){
+  const tp=el('obAt').value,s=(el('obAs').value||'').trim().toUpperCase(),q=+el('obAq').value,p=+el('obAp').value||0;
+  if(!s||!q){OB.msg='Ingresa símbolo y cantidad.';renderOnboarding();return}
+  OB.activos.push({id:uid(),tp,s,q,p,man:p?1:0,ts:Date.now()});
+  OB.msg='';
+  renderOnboarding();
+}
+function obRmActivo(id){OB.activos=OB.activos.filter(a=>a.id!=id);renderOnboarding()}
+
+function obNext(){
+  if(OB.step==1){
+    const val=+el('obIng').value;
+    if(!val||val<=0){OB.msg='Ingresa un ingreso mensual mayor a 0.';renderOnboarding();return}
+    OB.ingreso=val;OB.msg='';OB.step=2;renderOnboarding();return;
+  }
+  if(OB.step==2){
+    if(!OB.cuentas.length){OB.msg='Debes registrar al menos una cuenta o tarjeta para continuar.';renderOnboarding();return}
+    OB.msg='';OB.step=3;renderOnboarding();return;
+  }
+  if(OB.step==3){OB.msg='';OB.step=4;renderOnboarding();return}
+  finishOnboarding();
+}
+
+async function finishOnboarding(){
+  S.ingreso=Number(OB.ingreso)||510000;
+  S.cuentas=OB.cuentas.map((c,i)=>({...c,id:normId(c.id||i+1),ts:Date.now()}));
+  S.last=S.cuentas[0].id;
+  S.fijos=OB.fijos.map(f=>({...f,a:S.cuentas.some(c=>c.id==normId(f.a))?normId(f.a):S.last,ts:Date.now()}));
+  S.activos=OB.activos;
+  S.onboardingDone=true;
+  S.ts=Date.now();
+  save(1);
+  el('obView').classList.add('hidden');
+  el('mainShell').classList.remove('hidden');
+  el('mainNav').classList.remove('hidden');
+  V='hoy';render(1);hdr();
+  push();
+  if(S.activos.length)precios();
+  toast('Configuración inicial lista');
+}
+
+function renderOnboarding(){
+  const bars=[1,2,3,4].map(i=>`<i class="${i<=OB.step?'done':''}"></i>`).join('');
+  let body='';
+  if(OB.step==1){
+    body=`<h3>Paso 1 de 4 · Ingreso mensual</h3>
+      <div class=m>Sirve para calcular el ritmo de gasto del mes y tu disponible diario.</div>
+      <input id=obIng type=number inputmode=numeric value=${OB.ingreso} placeholder="Ej. 850000">`;
+  }else if(OB.step==2){
+    body=`<h3>Paso 2 de 4 · Cuentas y tarjetas (obligatorio)</h3>
+      <div class=m>Agrega al menos una cuenta. Si es tarjeta de crédito, indica deuda actual y cupo total.</div>
+      ${OB.cuentas.map(c=>`<div class=li><div><b>${e(c.n)}</b><div class=m>${c.t=='c'?'Crédito · deuda '+$(c.s)+' · cupo '+$(c.cupo||0):'Débito / vista · saldo '+$(c.s)}</div></div><button class=sm onclick="obRmCuenta(${c.id})">x</button></div>`).join('')||'<div class=m style="margin-top:8px">Aún no agregas cuentas.</div>'}
+      <input id=obCn placeholder="Nombre (ej. Cuenta RUT, Tenpo, Santander Crédito)">
+      <div class=row><select id=obCt onchange="el('obCu').classList.toggle('hidden',this.value!='c')"><option value=d>Débito / vista</option><option value=c>Tarjeta de crédito</option></select><input id=obCs type=number inputmode=numeric placeholder="Saldo o deuda"></div>
+      <input id=obCu class=hidden type=number inputmode=numeric placeholder="Cupo total (solo crédito)">
+      <button style="margin-top:10px;width:100%" onclick=obAddCuenta()>+ Agregar cuenta o tarjeta</button>`;
+  }else if(OB.step==3){
+    body=`<h3>Paso 3 de 4 · Gastos fijos (opcional)</h3>
+      <div class=m>Arriendo, suscripciones o cuotas que quieras confirmar cada mes.</div>
+      ${OB.fijos.map(f=>`<div class=li><div><b>${e(f.n)}</b> · ${$(f.m)}<div class=m>Día ${f.d} · ${CATS[f.c]||'Otros'}</div></div><button class=sm onclick="obRmFijo('${f.id}')">x</button></div>`).join('')||'<div class=m style="margin-top:8px">Sin gastos fijos agregados.</div>'}
+      <input id=obFn placeholder="Nombre (ej. Gimnasio, Spotify)">
+      <div class=row><input id=obFm type=number inputmode=numeric placeholder="Monto CLP"><input id=obFd type=number min=1 max=28 placeholder="Día (1-28)"></div>
+      <div class=row><select id=obFc>${Object.entries(CATS).map(([k,v])=>`<option value=${k}>${v}</option>`).join('')}</select><select id=obFa>${OB.cuentas.map(c=>`<option value=${c.id}>${e(c.n)}</option>`).join('')}</select></div>
+      <button style="margin-top:10px;width:100%" onclick=obAddFijo()>+ Agregar gasto fijo</button>`;
+  }else{
+    body=`<h3>Paso 4 de 4 · Inversiones (opcional)</h3>
+      <div class=m>Acciones o criptomonedas para sumar a tu patrimonio neto.</div>
+      ${OB.activos.map(a=>`<div class=li><div><b>${e(a.s)}</b> <span class=m>${a.tp}</span><div class=m>${a.q} unid.${a.p?' · USD '+a.p+' manual':''}</div></div><button class=sm onclick="obRmActivo('${a.id}')">x</button></div>`).join('')||'<div class=m style="margin-top:8px">Sin inversiones agregadas.</div>'}
+      <div class=row><select id=obAt style="width:36%"><option value=accion>Acción</option><option value=cripto>Cripto</option></select><input id=obAs placeholder="NVDA, BTC"><input id=obAq type=number step=any placeholder="Cantidad"></div>
+      <input id=obAp type=number step=any placeholder="Precio USD manual (opcional)">
+      <button style="margin-top:10px;width:100%" onclick=obAddActivo()>+ Agregar inversión</button>`;
+  }
+  el('obView').innerHTML=`<div class=card>
+    <div class=steps>${bars}</div>
+    ${body}
+    ${OB.msg?`<div class=ob-msg>${e(OB.msg)}</div>`:''}
+    <div class=row style="margin-top:14px">
+      ${OB.step>1?`<button style="flex:1" onclick="OB.step--;OB.msg='';renderOnboarding()">Atrás</button>`:`<button style="flex:1" onclick=signOut()>Salir</button>`}
+      ${OB.step==3||OB.step==4?`<button style="flex:1" onclick="OB.msg='';${OB.step==3?'OB.step=4;renderOnboarding()':'finishOnboarding()'}">Saltar</button>`:''}
+      <button class=p style="flex:2" onclick=obNext()>${OB.step==4?'Finalizar':'Continuar'}</button>
+    </div>
+  </div>`;
+}
+
+const cta=id=>S.cuentas.find(c=>c.id==normId(id))||S.cuentas[0]||defaultCuentas()[0],vA=a=>a.q*(a.p||0)*(S.usd||1000),sum=l=>l.reduce((s,g)=>s+g.m,0),inn=g=>g.v=='negativo'||g.c=='compras_impulsivas';
 const GA=()=>S.gastos.filter(g=>g.k!='i'&&g.k!='t');
 const neto=()=>S.cuentas.reduce((s,c)=>s+(c.t=='c'?-c.s:c.s),0),pat=()=>neto()+S.activos.reduce((s,a)=>s+vA(a),0);
 function save(q){if(S.usd||!S.activos.length)S.snaps[hoy()]=pat();if(!q)S.ts=Date.now();localStorage.setItem(storeKey(),JSON.stringify(S));if(!q)push()}
@@ -295,7 +434,7 @@ function vPat(){
 <div class=card><h3>Acciones y criptomonedas</h3>${S.activos.map(a=>`<div class=li><div><b>${e(a.s)}</b> <span class=m>${a.tp=='cripto'?'cripto':'acción'}</span><div class=m>${a.q} × USD ${a.p?a.p.toLocaleString('es-CL',{maximumFractionDigits:2}):'sin precio'}${a.man?' · precio manual':a.err?' (sin actualizar)':''}</div></div><div style="text-align:right">${$(vA(a))}<div><button class=sm onclick="ed('${a.id}','q')">Cantidad</button><button class=sm onclick="ed('${a.id}','p')">Precio</button>${a.man?`<button class=sm onclick="auto('${a.id}')">Auto</button>`:''}<button class=sm onclick="rmA('${a.id}')">x</button></div></div></div>`).join('')}<div class=row style="margin-top:8px"><select id=at style="width:34%"><option value=accion>Acción<option value=cripto>Cripto</select><input id=as placeholder="AAPL, BTC"><input id=aq type=number step=any placeholder=Cantidad></div><input id=ap type=number step=any placeholder="Precio en USD (opcional; si lo pones queda manual)"><button class=p style="margin-top:10px" onclick=addA()>Agregar activo</button></div>
 <div class=card><h3>Cuentas y bancos</h3>${S.cuentas.map(c=>`<div class=li><div>${e(c.n)}<div class=m>${c.t=='c'?'Crédito · cupo '+$(c.cupo||0):'Débito / vista'}</div></div><div style="text-align:right">${$(c.s)} <span class=m>${c.t=='c'?'deuda':'saldo'}</span><div><button class=sm onclick="ES=1;go('hoy')">Ajustar</button><button class=sm onclick="rmC(${c.id})">x</button></div></div></div>`).join('')}<input id=cn placeholder="Nombre del banco o cuenta"><select id=ct><option value=d>Débito / vista<option value=c>Tarjeta de crédito</select><input id=cs type=number placeholder="Saldo o deuda actual"><input id=cu type=number placeholder="Cupo (solo crédito)"><button class=p style="margin-top:10px" onclick=addC()>Agregar cuenta</button></div>
 <div class=card><h3>Cuenta y sincronización</h3><div class=m>Sesión: ${e(SESSION?.user?.email||'')}</div><div class=row style="margin-top:10px"><button class=p style="flex:2" onclick=sync()>Sincronizar ahora</button><button style="flex:1" onclick=signOut()>Cerrar sesión</button></div></div>
-<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px;flex-wrap:wrap"><button onclick=exp()>JSON</button><button onclick=expCsv()>CSV</button><button onclick="el('imp').click()">Importar</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
+<div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso} onchange="S.ingreso=+this.value||S.ingreso;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px;flex-wrap:wrap"><button onclick=exp()>JSON</button><button onclick=expCsv()>CSV</button><button onclick="el('imp').click()">Importar</button><button onclick="openOnboarding(1)">Repetir guía</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
 /* datos */
 function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value,p=+el('ap').value||0;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p,man:p?1:0,ts:Date.now()});save();precios()}
 function ed(id,k){const a=S.activos.find(x=>x.id==id),v=prompt(k=='q'?'Nueva cantidad':'Precio unitario en USD',a[k]);if(v!==null&&!isNaN(+v.replace(',','.'))){a[k]=+v.replace(',','.');if(k=='p'){a.man=1;a.err=0}a.ts=Date.now();save();render()}}
@@ -306,7 +445,7 @@ function rmC(id){if(S.gastos.some(g=>g.a==id||g.dest==id))return toast('Esa cuen
 function dlFile(name,txt,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=name;a.click()}
 function exp(){dlFile('norte-'+hoy()+'.json',JSON.stringify(S),'application/json')}
 function expCsv(){const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const hdr=['fecha','tipo','categoria','monto','cuenta','destino','valoracion','detalle'];const rows=S.gastos.map(g=>[g.f,g.k||'g',g.c,g.m,cta(g.a).n,g.dest?cta(g.dest).n:'',g.v||'',g.d||''].map(esc).join(';'));dlFile('norte-'+hoy()+'.csv','\uFEFF'+[hdr.join(';'),...rows].join('\n'),'text/csv;charset=utf-8')}
-function imp(i){const r=new FileReader();r.onload=()=>{try{S=JSON.parse(r.result);if(!Array.isArray(S.fijos))S.fijos=[];if(!Array.isArray(S.pendDel))S.pendDel=[];save();render();toast('Datos importados')}catch{toast('Archivo inválido')}};r.readAsText(i.files[0])}
+function imp(i){const r=new FileReader();r.onload=()=>{try{S=JSON.parse(r.result);if(!Array.isArray(S.fijos))S.fijos=[];if(!Array.isArray(S.pendDel))S.pendDel=[];S.onboardingDone=true;save();render();toast('Datos importados')}catch{toast('Archivo inválido')}};r.readAsText(i.files[0])}
 /* precios */
 const jget=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r.json()},cr=async s=>+(await jget('https://api.binance.com/api/v3/ticker/price?symbol='+s+'USDT')).price;
 async function ac(s){if(S.key){const j=await jget('https://finnhub.io/api/v1/quote?symbol='+s+'&token='+S.key);if(!j.c)throw 0;return j.c}const m=(await jget('https://api.allorigins.win/raw?url='+encodeURIComponent('https://query1.finance.yahoo.com/v8/finance/chart/'+s))).chart.result[0].meta;return m.currency=='CLP'?m.regularMarketPrice/S.usd:m.regularMarketPrice}
@@ -342,8 +481,8 @@ async function pull(){
       const remC=cs.filter(x=>!delSet.has('cuentas:'+String(x.id))).map(x=>({id:normId(x.id),n:x.nombre,t:x.tipo=='credito'?'c':'d',s:Number(x.saldo_o_deuda)||0,cupo:Number(x.cupo_total)||0,ts:Number(x.actualizado_en)||0}));
       const locById=new Map(S.cuentas.map(c=>[normId(c.id),c]));
       S.cuentas=remC.map(rc=>{const lc=locById.get(rc.id);return lc&&lc.ts>rc.ts?lc:rc});
-      if(!S.cuentas.some(c=>c.id==S.last))S.last=S.cuentas[0].id;
-    }else if(S.cuentas.length){await pushNow()}
+      if(S.cuentas.length&&!S.cuentas.some(c=>c.id==S.last))S.last=S.cuentas[0].id;
+    }
     const remG=gs.filter(x=>!delSet.has('gastos:'+String(x.id))).map(x=>({id:x.id,m:Number(x.monto)||0,c:x.tipo_gasto,a:normId(x.cuenta_id),f:x.fecha,v:x.valoracion||null,k:x.tipo_movimiento||'g',d:x.detalle||'',ts:Number(x.actualizado_en)||0}));
     const locG=new Map(S.gastos.map(g=>[String(g.id),g]));
     const mergedG=remG.map(rg=>{const lg=locG.get(String(rg.id));return lg&&lg.ts>rg.ts?lg:rg});
@@ -354,21 +493,28 @@ async function pull(){
     const remF=(fs||[]).filter(x=>!delSet.has('gastos_fijos:'+String(x.id))).map(x=>({id:x.id,n:x.nombre,m:Number(x.monto)||0,c:x.tipo_gasto||'otros',a:normId(x.cuenta_id),d:Number(x.dia_mes)||1,done:x.ultimo_confirmado||'',skip:x.ultimo_omitido||'',ts:Number(x.actualizado_en)||0}));
     const locF=new Map(S.fijos.map(f=>[String(f.id),f]));
     S.fijos=remF.map(rf=>{const lf=locF.get(String(rf.id));return lf&&lf.ts>rf.ts?lf:rf});
-    if(aj.length){const remTs=Number(aj[0].updated_at)||0;if(!S.ts||remTs>=S.ts){S.ingreso=Number(aj[0].ingreso_mensual)||S.ingreso;S.usd=Number(aj[0].usd_clp)||S.usd||1000;S.ts=remTs}}else{await pushNow()}
-    S.lastPull=Date.now();localStorage.setItem(storeKey(),JSON.stringify(S));SY='ok';render();
-  }catch(x){console.error(x);ER=String(x&&x.message||x||'err').slice(0,8);SY='err'}
+    if(aj.length){const remTs=Number(aj[0].updated_at)||0;if(!S.ts||remTs>=S.ts){S.ingreso=Number(aj[0].ingreso_mensual)||S.ingreso;S.usd=Number(aj[0].usd_clp)||S.usd||1000;S.ts=remTs}}
+    if(hasRemoteData(cs,gs,as,fs))S.onboardingDone=true;
+    S.lastPull=Date.now();localStorage.setItem(storeKey(),JSON.stringify(S));SY='ok';
+    if(!S.onboardingDone&&!S.cuentas.length){openOnboarding(0)}else{el('obView').classList.add('hidden');el('mainShell').classList.remove('hidden');el('mainNav').classList.remove('hidden');render()}
+  }catch(x){console.error(x);ER=String(x&&x.message||x||'err').slice(0,8);SY='err';if(!S.onboardingDone&&!S.cuentas.length)openOnboarding(0)}
   hdr();
 }
 function push(){clearTimeout(pt);pt=setTimeout(async()=>{try{SY='busy';hdr();await pushNow();SY='ok'}catch(x){console.error(x);ER=String(x&&x.message||x||'err').slice(0,8);SY='err'}hdr()},1000)}
 function sync(){if(!SESSION)return;pull()}
 function hdr(){const b=el('sy');b.dataset.s=SESSION?SY:'off';b.querySelector('.lbl').textContent=!SESSION?'Sin sesión':{off:'Sin conectar',ok:'Sincronizado',busy:'Sincronizando...',err:'Error '+ER+' · reintentar'}[SY]}
-function render(f){const titles={hoy:'Hoy',res:'Resumen',hist:'Historial',pat:'Patrimonio'};el('vt').textContent=titles[V]||'Hoy';el('vf').textContent=fechaLinda();el('app').innerHTML={hoy:vHoy,res:vRes,hist:vHist,pat:vPat}[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));if(f&&V=='hoy')el('amt').focus()}
+function render(f){const titles={hoy:'Hoy',res:'Resumen',hist:'Historial',pat:'Patrimonio'};el('vt').textContent=titles[V]||'Hoy';el('vf').textContent=fechaLinda();el('app').innerHTML={hoy:vHoy,res:vRes,hist:vHist,pat:vPat}[V]();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==V));if(f&&V=='hoy'&&el('amt'))el('amt').focus()}
 async function enterApp(){
   el('authView').classList.add('hidden');
-  el('mainShell').classList.remove('hidden');
-  el('mainNav').classList.remove('hidden');
-  loadUserState();render(1);hdr();await pull();
-  if(!S.t||Date.now()-S.t>6e5)precios();
+  loadUserState();
+  hdr();
+  if(S.onboardingDone||S.cuentas.length){
+    el('mainShell').classList.remove('hidden');
+    el('mainNav').classList.remove('hidden');
+    render(1);
+  }
+  await pull();
+  if(S.onboardingDone&&(!S.t||Date.now()-S.t>6e5))precios();
 }
 document.onvisibilitychange=()=>{if(!document.hidden&&SESSION)pull()};
 (async()=>{
