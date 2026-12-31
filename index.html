@@ -295,7 +295,7 @@ async function finishOnboarding(){
   S.cuentas=OB.cuentas.map((c,i)=>({...c,id:normId(c.id||i+1),tasaAnual:Number(c.tasaAnual)||0,diaPago:Number(c.diaPago)||0,ts:Date.now()}));
   S.last=S.cuentas[0].id;
   S.fijos=OB.fijos.map(f=>({...f,a:S.cuentas.some(c=>c.id==normId(f.a))?normId(f.a):S.last,ts:Date.now()}));
-  S.activos=OB.activos;
+  S.activos=OB.activos.map(a=>({...a,ts:a.ts||Date.now()}));
   S.onboardingDone=true;
   S.ts=Date.now();
   save(1);
@@ -452,9 +452,9 @@ function vPat(){
 <div class=card><h3>Cuenta y sincronización</h3><div class=m>Sesión: ${e(SESSION?.user?.email||'')}</div><div class=row style="margin-top:10px"><button class=p style="flex:2" onclick=sync()>Sincronizar ahora</button><button style="flex:1" onclick=signOut()>Cerrar sesión</button></div></div>
 <div class=card><h3>Ajustes</h3><div class=m>Ingreso mensual (CLP)</div><input type=number value=${S.ingreso||''} placeholder="Ej. 850000" onchange="S.ingreso=+this.value||0;save();render()"><div class=m style="margin-top:8px">Clave Finnhub (opcional, acciones)</div><input value="${e(S.key)}" onchange="S.key=this.value.trim();save()"><div class=m style="margin-top:8px">Dólar manual en CLP (vacío = automático)</div><input type=number step=any value="${S.um?S.usd:''}" onchange="S.um=+this.value>0;if(S.um)S.usd=+this.value;save();render()"><div class=row style="margin-top:10px;flex-wrap:wrap"><button onclick=exp()>JSON</button><button onclick=expCsv()>CSV</button><button onclick="el('imp').click()">Importar</button><button onclick="openOnboarding(1)">Repetir guía</button></div><input id=imp type=file hidden onchange=imp(this)></div>`}
 /* datos */
-function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value,p=+el('ap').value||0;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p,man:p?1:0,ts:Date.now()});save();precios()}
+function addA(){const s=el('as').value.trim().toUpperCase(),q=+el('aq').value,p=+el('ap').value||0;if(!s||!q)return toast('Falta símbolo o cantidad');S.activos.push({id:uid(),tp:el('at').value,s,q,p,man:p?1:0,ts:Date.now()});save(1);render();SY='busy';hdr();pushNow().then(()=>{SY='ok';hdr()}).catch(x=>{console.error(x);ER=String(x&&x.message||x||'err').slice(0,8);SY='err';hdr()});precios()}
 function ed(id,k){const a=S.activos.find(x=>x.id==id),v=prompt(k=='q'?'Nueva cantidad':'Precio unitario en USD',a[k]);if(v!==null&&!isNaN(+v.replace(',','.'))){a[k]=+v.replace(',','.');if(k=='p'){a.man=1;a.err=0}a.ts=Date.now();save();render()}}
-function auto(id){const a=S.activos.find(x=>x.id==id);a.man=0;save();precios(1)}
+function auto(id){const a=S.activos.find(x=>x.id==id);a.man=0;a.ts=Date.now();save();precios(1)}
 function rmA(id){S.activos=S.activos.filter(a=>a.id!=id);if(!S.pendDel.some(p=>p.t=='activos'&&p.id==id))S.pendDel.push({t:'activos',id:String(id)});save();render();delRemote('activos',id)}
 function addC(){const n=el('cn').value.trim(),t=el('ct').value;if(!n)return toast('Falta el nombre');const nextId=S.cuentas.reduce((m,c)=>Math.max(m,normId(c.id)),0)+1;S.cuentas.push({id:nextId,n,t,s:+el('cs').value||0,cupo:t=='c'?(+el('cu').value||0):0,diaPago:t=='c'?Math.min(28,Math.max(0,+el('cdp').value||0)):0,tasaAnual:t=='r'?(+el('cta').value||0):0,ts:Date.now()});save();render();toast('Cuenta agregada')}
 function saveCuenta(id){const c=S.cuentas.find(x=>normId(x.id)==normId(id));if(!c)return;const n=(el('ecn_'+id).value||'').trim();if(!n)return toast('Falta el nombre');const t=el('ect_'+id).value;c.n=n;c.t=t;c.s=+el('ecs_'+id).value||0;c.cupo=t=='c'?(+el('ecu_'+id).value||0):0;c.diaPago=t=='c'?Math.min(28,Math.max(0,+el('ecdp_'+id).value||0)):0;c.tasaAnual=t=='r'?(+el('ecta_'+id).value||0):0;c.ts=Date.now();EC=null;save();render();toast('Cuenta actualizada')}
@@ -506,7 +506,12 @@ async function pull(){
     const remGIds=new Set(remG.map(g=>String(g.id)));
     S.gastos.forEach(lg=>{if(!remGIds.has(String(lg.id))&&!delSet.has('gastos:'+String(lg.id))&&lg.ts>(S.lastPull||0))mergedG.push(lg)});
     S.gastos=mergedG;
-    S.activos=as.filter(x=>!delSet.has('activos:'+String(x.id))).map(x=>({id:x.id,tp:x.tipo||'otro',s:x.simbolo,q:Number(x.cantidad)||0,p:Number(x.precio_manual_usd)||0,man:x.usar_precio_manual?1:0,err:0}));
+    const remA=as.filter(x=>!delSet.has('activos:'+String(x.id))).map(x=>({id:String(x.id),tp:x.tipo||'otro',s:x.simbolo,q:Number(x.cantidad)||0,p:Number(x.precio_manual_usd)||0,man:x.usar_precio_manual?1:0,err:0,ts:Number(x.actualizado_en)||0}));
+    const locA=new Map(S.activos.map(a=>[String(a.id),a]));
+    const mergedA=remA.map(ra=>{const la=locA.get(String(ra.id));return la&&(la.ts||0)>ra.ts?la:ra});
+    const remAIds=new Set(remA.map(a=>String(a.id)));
+    S.activos.forEach(la=>{if(!remAIds.has(String(la.id))&&!delSet.has('activos:'+String(la.id)))mergedA.push(la)});
+    S.activos=mergedA;
     const remF=(fs||[]).filter(x=>!delSet.has('gastos_fijos:'+String(x.id))).map(x=>({id:x.id,n:x.nombre,m:Number(x.monto)||0,c:x.tipo_gasto||'otros',a:normId(x.cuenta_id),d:Number(x.dia_mes)||1,done:x.ultimo_confirmado||'',skip:x.ultimo_omitido||'',ts:Number(x.actualizado_en)||0}));
     const locF=new Map(S.fijos.map(f=>[String(f.id),f]));
     S.fijos=remF.map(rf=>{const lf=locF.get(String(rf.id));return lf&&lf.ts>rf.ts?lf:rf});
